@@ -1,0 +1,222 @@
+﻿<Window x:Class="NewOB.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:NewOB"
+        mc:Ignorable="d"
+        Title="我的应用" Height="1200" Width="1900"
+        WindowStartupLocation="CenterScreen"
+        Background="#FFFFFF">
+
+    <Window.Resources>
+        <!-- 左侧导航栏列表项的样式 -->
+        <Style x:Key="NavListBoxItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="10, 12"/>
+            <Setter Property="Margin" Value="10, 2"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="#333333"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="true"
+                                CornerRadius="4">
+                            <StackPanel Orientation="Horizontal">
+                                <!-- 选中状态指示器 -->
+                                <Rectangle x:Name="Indicator" Fill="#0078D4" Width="4" 
+                                           Visibility="Hidden"
+                                           RadiusX="2" RadiusY="2"/>
+                                <!-- 图标和文本内容 -->
+                                <ContentPresenter Margin="8,0,0,0"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" 
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- 鼠标悬停时的效果 -->
+                            <Trigger Property="IsMouseOver" Value="true">
+                                <Setter TargetName="Bd" Property="Background" Value="#E9E9E9"/>
+                            </Trigger>
+                            <!-- 选中时的效果 -->
+                            <Trigger Property="IsSelected" Value="true">
+                                <Setter TargetName="Bd" Property="Background" Value="#E0EBF5"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter TargetName="Indicator" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- 日历单元格的样式（可复用）-->
+        <Style x:Key="DayBorderStyle" TargetType="Border">
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="Margin" Value="1"/>
+        </Style>
+
+        <!-- 数据模板：定义如何显示一个“天” -->
+        <DataTemplate x:Key="DayTemplate">
+            <!-- 修复：删除了这里的 Style="{StaticResource DayBorderStyle}" 属性 -->
+            <Border>
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource DayBorderStyle}">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsInCurrentMonth}" Value="False">
+                                <Setter Property="Background" Value="#F5F5F5"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                <Setter Property="Background" Value="#E3F2FD"/>
+                                <Setter Property="BorderBrush" Value="#2196F3"/>
+                                <Setter Property="BorderThickness" Value="1.5"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsHoliday}" Value="True">
+                                <Setter Property="Background" Value="#FFF3E0"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <!-- 日期数字 -->
+                    <TextBlock Text="{Binding DayNumber}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="#444"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsInCurrentMonth}" Value="False">
+                                        <Setter Property="Foreground" Value="#BDBDBD"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                        <Setter Property="Foreground" Value="#1976D2"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <!-- 事件标记 (一个小圆点) -->
+                    <Ellipse Width="4" Height="4" Fill="#D32F2F" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,4">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasEvents}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <!-- 左侧边栏 -->
+            <ColumnDefinition Width="240"/>
+            <!-- 右侧内容区域 -->
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 左侧导航面板 -->
+        <Border Grid.Column="0" Background="#F5F5F5" BorderThickness="0,0,1,0" BorderBrush="#E0E0E0">
+            <StackPanel>
+                <!-- 应用标题 -->
+                <TextBlock Text="我的应用" FontSize="18" FontWeight="SemiBold" Margin="20,20,20,15" Foreground="#111" />
+
+                <!-- 导航列表 -->
+                <ListBox x:Name="NavigationMenu" 
+                         SelectedIndex="0" 
+                         Background="Transparent" 
+                         BorderThickness="0"
+                         ItemContainerStyle="{StaticResource NavListBoxItemStyle}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         SelectionChanged="NavigationMenu_SelectionChanged">
+                    <!-- 主页 -->
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z" Fill="#444" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center"/>
+                            <TextBlock Text="主页" VerticalAlignment="Center" Margin="15,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+
+                    <!-- 笔记 -->
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M14,10H5V12H14V10M14,6H5V8H14V6M5,16H11V14H5V16M19,2H5C3.9,2 3,2.9 3,4V20C3,21.1 3.9,22 5,22H19C20.1,22 21,21.1 21,20V4C21,2.9 20.1,2 19,2Z" Fill="#444" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center"/>
+                            <TextBlock Text="笔记" VerticalAlignment="Center" Margin="15,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+
+                    <!-- 设置 -->
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z" Fill="#444" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center"/>
+                            <TextBlock Text="设置" VerticalAlignment="Center" Margin="15,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                </ListBox>
+            </StackPanel>
+        </Border>
+
+        <Border Width="286" Height="280"
+                HorizontalAlignment="Left" VerticalAlignment="Bottom" 
+                Margin="15,0,0,15"
+                Background="#FFFFFF"
+                CornerRadius="8"
+                BorderBrush="#E0E0E0"
+                BorderThickness="1" Grid.ColumnSpan="2"
+                Grid.ZIndex="10">
+            <Border.Effect>
+                <DropShadowEffect ShadowDepth="1" Color="#CCCCCC" Opacity="0.3" BlurRadius="10"/>
+            </Border.Effect>
+
+            <DockPanel Margin="10">
+                <!-- 日历头部：翻页和月份显示 -->
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Button x:Name="PrevMonthButton" Content="&lt;" Click="PrevMonthButton_Click" Grid.Column="0" FontWeight="Bold" Background="Transparent" BorderThickness="0"/>
+                    <TextBlock x:Name="CurrentMonthTextBlock" Grid.Column="1" Text="2024年 11月" FontWeight="Bold" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    <Button x:Name="NextMonthButton" Content="&gt;" Click="NextMonthButton_Click" Grid.Column="2" FontWeight="Bold" Background="Transparent" BorderThickness="0"/>
+                </Grid>
+
+                <!-- 星期标题 -->
+                <UniformGrid DockPanel.Dock="Top" Columns="7" Margin="1,5,1,5">
+                    <TextBlock Text="日" Foreground="#E53935" HorizontalAlignment="Center" FontSize="10"/>
+                    <TextBlock Text="一" HorizontalAlignment="Center" FontSize="10"/>
+                    <TextBlock Text="二" HorizontalAlignment="Center" FontSize="10"/>
+                    <TextBlock Text="三" HorizontalAlignment="Center" FontSize="10"/>
+                    <TextBlock Text="四" HorizontalAlignment="Center" FontSize="10"/>
+                    <TextBlock Text="五" HorizontalAlignment="Center" FontSize="10"/>
+                    <TextBlock Text="六" Foreground="#43A047" HorizontalAlignment="Center" FontSize="10"/>
+                </UniformGrid>
+
+                <!-- 日历主体 -->
+                <ItemsControl x:Name="CalendarDaysControl" ItemTemplate="{StaticResource DayTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="7" Rows="6"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+
+        <!-- 右侧内容面板 (空白) -->
+        <Frame x:Name="MainContentFrame" Grid.Column="1" NavigationUIVisibility="Hidden"/>
+    </Grid>
+</Window>
